@@ -33,6 +33,21 @@ public sealed class GlobalExceptionHandler(
                 StatusCodes.Status404NotFound,
                 "Not Found",
                 notFoundException.Message),
+            InsufficientCreditsException insufficientCreditsException => CreateProblemDetails(
+                httpContext,
+                StatusCodes.Status402PaymentRequired,
+                "Payment Required",
+                insufficientCreditsException.Message),
+            UnprocessableDocumentException unprocessableDocumentException => CreateProblemDetails(
+                httpContext,
+                StatusCodes.Status422UnprocessableEntity,
+                "Unprocessable Entity",
+                unprocessableDocumentException.Message),
+            AiServiceUnavailableException aiServiceUnavailableException => CreateProblemDetails(
+                httpContext,
+                StatusCodes.Status502BadGateway,
+                "Bad Gateway",
+                aiServiceUnavailableException.Message),
             DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
                 CreateProblemDetails(
                     httpContext,
