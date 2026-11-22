@@ -1,0 +1,20 @@
+﻿# Ortam ve Gizli Dosyalar
+.env
+.env.local
+*.local
+
+# IDE ve Sistem Dosyaları
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Derleme ve Bağımlılık Çıktıları
+node_modules/
+bin/
+obj/
+dist/
+build/
+__pycache__/
+.venv/
