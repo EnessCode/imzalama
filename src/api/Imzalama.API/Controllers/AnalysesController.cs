@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Imzalama.Application.Common.Exceptions;
+using Imzalama.Application.Common.Models;
 using Imzalama.Application.Features.Analyses.Commands.CreateAnalysis;
 using Imzalama.Application.Features.Analyses.Commands.DeleteAllUserAnalyses;
 using Imzalama.Application.Features.Analyses.Commands.DeleteAnalysis;
@@ -21,6 +22,8 @@ public sealed class AnalysesController(ISender sender) : ControllerBase
 {
     [HttpPost]
     [Consumes("multipart/form-data")]
+    [RequestSizeLimit(25 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 25 * 1024 * 1024)]
     [ProducesResponseType(typeof(CreateAnalysisResponseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -33,23 +36,47 @@ public sealed class AnalysesController(ISender sender) : ControllerBase
     {
         var userId = GetAuthenticatedUserId();
 
-        await using var fileStream = request.File is not null
-            ? request.File.OpenReadStream()
-            : Stream.Null;
+        var openedStreams = new List<Stream>();
+        try
+        {
+            var uploads = new List<AnalysisFileUpload>();
+            if (request.Files is not null)
+            {
+                foreach (var formFile in request.Files)
+                {
+                    if (formFile is null)
+                    {
+                        continue;
+                    }
 
-        var command = new CreateAnalysisCommand(
-            userId,
-            request.Title,
-            request.ContractType,
-            request.UserRole,
-            fileStream,
-            request.File?.FileName ?? string.Empty,
-            request.File?.ContentType ?? string.Empty,
-            request.File?.Length ?? 0);
+                    var stream = formFile.OpenReadStream();
+                    openedStreams.Add(stream);
+                    uploads.Add(new AnalysisFileUpload(
+                        stream,
+                        formFile.FileName ?? string.Empty,
+                        formFile.ContentType ?? string.Empty,
+                        formFile.Length));
+                }
+            }
 
-        var result = await sender.Send(command, cancellationToken);
+            var command = new CreateAnalysisCommand(
+                userId,
+                request.Title,
+                request.ContractType,
+                request.UserRole,
+                uploads);
 
-        return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+            var result = await sender.Send(command, cancellationToken);
+
+            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+        }
+        finally
+        {
+            foreach (var stream in openedStreams)
+            {
+                await stream.DisposeAsync();
+            }
+        }
     }
 
     [HttpGet]
@@ -118,7 +145,7 @@ public sealed class AnalysesController(ISender sender) : ControllerBase
 
 public sealed class CreateAnalysisFormRequest
 {
-    public IFormFile? File { get; init; }
+    public List<IFormFile> Files { get; init; } = [];
     public string? Title { get; init; }
     public ContractType ContractType { get; init; }
     public UserRole UserRole { get; init; }

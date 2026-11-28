@@ -1,21 +1,25 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../../src/theme/theme';
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.navy,
-        tabBarInactiveTintColor: colors.textMuted,
+        tabBarActiveTintColor: colors.white,
+        tabBarInactiveTintColor: '#94A3B8',
         tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          height: 62,
-          paddingTop: 6,
-          paddingBottom: 8,
+          backgroundColor: colors.navy,
+          borderTopWidth: 1,
+          borderTopColor: colors.navyLight,
+          height: 60 + insets.bottom,
+          paddingTop: 8,
+          paddingBottom: Math.max(insets.bottom, 8),
         },
         tabBarLabelStyle: {
           fontSize: 11.5,
@@ -31,7 +35,7 @@ export default function TabsLayout() {
             <Ionicons
               name="home-outline"
               size={size}
-              color={typeof color === 'string' ? color : colors.navy}
+              color={typeof color === 'string' ? color : colors.white}
             />
           ),
         }}
@@ -44,7 +48,7 @@ export default function TabsLayout() {
             <Ionicons
               name="document-text-outline"
               size={size}
-              color={typeof color === 'string' ? color : colors.navy}
+              color={typeof color === 'string' ? color : colors.white}
             />
           ),
         }}
@@ -57,7 +61,7 @@ export default function TabsLayout() {
             <Ionicons
               name="person-outline"
               size={size}
-              color={typeof color === 'string' ? color : colors.navy}
+              color={typeof color === 'string' ? color : colors.white}
             />
           ),
         }}

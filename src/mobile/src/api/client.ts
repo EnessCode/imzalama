@@ -57,6 +57,7 @@ interface RequestOptions {
   formData?: FormData;
   requiresAuth?: boolean;
   signal?: AbortSignal;
+  timeoutMs?: number;
 }
 
 function resolveTurkishErrorMessage(
@@ -109,13 +110,14 @@ function resolveTurkishErrorMessage(
   return 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.';
 }
 
-async function parseResponseBody(response: Response): Promise<unknown> {
-  if (response.status === 204) {
-    return undefined;
-  }
+interface RawHttpResponse {
+  status: number;
+  ok: boolean;
+  text: string;
+}
 
-  const text = await response.text();
-  if (!text) {
+function parseJsonText(status: number, text: string): unknown {
+  if (status === 204 || !text) {
     return undefined;
   }
 
@@ -124,6 +126,93 @@ async function parseResponseBody(response: Response): Promise<unknown> {
   } catch {
     return undefined;
   }
+}
+
+function sendMultipartWithXhr(
+  method: string,
+  url: string,
+  headers: Record<string, string>,
+  formData: FormData,
+  timeoutMs?: number,
+  signal?: AbortSignal,
+): Promise<RawHttpResponse> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    let settled = false;
+    let onExternalAbort: (() => void) | undefined;
+
+    const cleanup = () => {
+      if (signal && onExternalAbort) {
+        signal.removeEventListener('abort', onExternalAbort);
+      }
+    };
+
+    const finishResolve = (result: RawHttpResponse) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(result);
+    };
+
+    const finishReject = (err: Error & { isTimeout?: boolean }) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(err);
+    };
+
+    if (signal?.aborted) {
+      finishReject(new Error('Request aborted'));
+      return;
+    }
+
+    xhr.open(method, url, true);
+
+    if (typeof timeoutMs === 'number' && timeoutMs > 0) {
+      xhr.timeout = timeoutMs;
+    }
+
+    for (const [key, value] of Object.entries(headers)) {
+      if (key.toLowerCase() === 'content-type') {
+        continue;
+      }
+      xhr.setRequestHeader(key, value);
+    }
+
+    xhr.onload = () => {
+      const status = xhr.status;
+      finishResolve({
+        status,
+        ok: status >= 200 && status < 300,
+        text: typeof xhr.responseText === 'string' ? xhr.responseText : '',
+      });
+    };
+
+    xhr.onerror = () => {
+      finishReject(new Error('Network request failed'));
+    };
+
+    xhr.ontimeout = () => {
+      const timeoutError = new Error('Request timed out') as Error & {
+        isTimeout?: boolean;
+      };
+      timeoutError.isTimeout = true;
+      finishReject(timeoutError);
+    };
+
+    xhr.onabort = () => {
+      finishReject(new Error('Request aborted'));
+    };
+
+    if (signal) {
+      onExternalAbort = () => {
+        xhr.abort();
+      };
+      signal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+
+    xhr.send(formData as unknown as Document | XMLHttpRequestBodyInit);
+  });
 }
 
 export async function apiRequest<T>(
@@ -136,6 +225,7 @@ export async function apiRequest<T>(
     formData,
     requiresAuth = true,
     signal,
+    timeoutMs,
   } = options;
 
   const headers: Record<string, string> = {
@@ -150,46 +240,115 @@ export async function apiRequest<T>(
   }
 
   let requestBody: BodyInit | undefined;
-  if (formData) {
-    requestBody = formData;
+  const multipartBody =
+    formData ?? (body instanceof FormData ? body : undefined);
+
+  if (multipartBody) {
+    // Do NOT set Content-Type manually for FormData; React Native/Android must
+    // auto-generate the multipart/form-data header with its boundary.
+    delete headers['Content-Type'];
+    delete headers['content-type'];
   } else if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
     requestBody = JSON.stringify(body);
   }
 
-  let response: Response;
+  const url = `${API_BASE_URL}${path}`;
+  let controller: AbortController | undefined;
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  let didTimeout = false;
+  let onExternalAbort: (() => void) | undefined;
+
+  let rawResponse: RawHttpResponse;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      method,
-      headers,
-      body: requestBody,
-      signal,
-    });
-  } catch {
+    if (multipartBody) {
+      // Expo's winter fetch polyfill does not support React Native { uri, name, type }
+      // FormData parts and throws "Unsupported FormDataPart implementation".
+      // Use XMLHttpRequest so React Native NetworkingModule streams the file natively.
+      rawResponse = await sendMultipartWithXhr(
+        method,
+        url,
+        headers,
+        multipartBody,
+        timeoutMs,
+        signal,
+      );
+    } else {
+      if (typeof timeoutMs === 'number' && timeoutMs > 0) {
+        controller = new AbortController();
+        if (signal) {
+          if (signal.aborted) {
+            controller.abort();
+          } else {
+            onExternalAbort = () => controller?.abort();
+            signal.addEventListener('abort', onExternalAbort, { once: true });
+          }
+        }
+        timeoutId = setTimeout(() => {
+          didTimeout = true;
+          controller?.abort();
+        }, timeoutMs);
+      }
+
+      const response = await fetch(url, {
+        method,
+        headers,
+        body: requestBody,
+        signal: controller ? controller.signal : signal,
+      });
+
+      const text = response.status === 204 ? '' : await response.text();
+      rawResponse = {
+        status: response.status,
+        ok: response.ok,
+        text,
+      };
+    }
+  } catch (err) {
+    if (__DEV__) {
+      console.warn(`[apiRequest] ${method} ${url} failed:`, err);
+    }
+    const isTimeoutError =
+      didTimeout ||
+      (err instanceof Error &&
+        (err as Error & { isTimeout?: boolean }).isTimeout === true);
+    if (isTimeoutError) {
+      throw new ApiError(
+        'Sunucu yanıt vermedi (zaman aşımı). Lütfen tekrar deneyin.',
+        0,
+      );
+    }
     throw new ApiError(
       'Sunucuya bağlanılamadı. İnternet bağlantınızı ve API adresini kontrol edin.',
       0,
     );
+  } finally {
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
+    if (signal && onExternalAbort) {
+      signal.removeEventListener('abort', onExternalAbort);
+    }
   }
 
-  const parsed = await parseResponseBody(response);
+  const parsed = parseJsonText(rawResponse.status, rawResponse.text);
 
-  if (!response.ok) {
+  if (!rawResponse.ok) {
     const problem =
       parsed && typeof parsed === 'object'
         ? (parsed as ProblemDetails)
         : undefined;
 
-    if (response.status === 401 && requiresAuth && unauthorizedListener) {
+    if (rawResponse.status === 401 && requiresAuth && unauthorizedListener) {
       void unauthorizedListener();
     }
 
     const message = resolveTurkishErrorMessage(
-      response.status,
+      rawResponse.status,
       problem,
       requiresAuth,
     );
-    throw new ApiError(message, response.status, problem);
+    throw new ApiError(message, rawResponse.status, problem);
   }
 
   return parsed as T;

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,7 +13,10 @@ import {
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
@@ -33,52 +37,71 @@ import {
   USER_ROLE_LABELS,
 } from '../../src/utils/format';
 
-const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_PDF_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_TOTAL_IMAGES_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB total
+const MAX_IMAGE_COUNT = 10;
 
 const CONTRACT_TYPES: ContractType[] = ['RENTAL', 'EMPLOYMENT', 'GENERAL'];
 
 function normalizeImageAsset(
   asset: ImagePicker.ImagePickerAsset,
+  fallbackIndex = 1,
 ): UploadFileInput {
-  const rawMime = asset.mimeType?.toLowerCase();
+  const rawMime = asset.mimeType?.trim().toLowerCase();
+  const rawHint = (asset.fileName || asset.uri || '').toLowerCase();
   let mimeType = 'image/jpeg';
   let defaultExt = '.jpg';
 
-  if (rawMime === 'image/png') {
+  if (rawMime === 'image/png' || (!rawMime && rawHint.endsWith('.png'))) {
     mimeType = 'image/png';
     defaultExt = '.png';
-  } else if (rawMime === 'image/webp') {
+  } else if (
+    rawMime === 'image/webp' ||
+    (!rawMime && rawHint.endsWith('.webp'))
+  ) {
     mimeType = 'image/webp';
     defaultExt = '.webp';
   }
 
-  let name = asset.fileName?.trim() || `sozlesme-foto${defaultExt}`;
+  let name =
+    asset.fileName?.trim() || `sozlesme-sayfa-${fallbackIndex}${defaultExt}`;
   if (!/\.(jpg|jpeg|png|webp)$/i.test(name)) {
     name = `${name}${defaultExt}`;
   }
 
   return {
-    uri: asset.uri,
+    uri: asset.uri.trim(),
     name,
     mimeType,
     size: asset.fileSize,
   };
 }
 
+function isPdfFile(file: UploadFileInput): boolean {
+  return (
+    file.mimeType.toLowerCase() === 'application/pdf' ||
+    file.name.toLowerCase().endsWith('.pdf')
+  );
+}
+
 export default function NewAnalysisScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { user, updateRemainingCredits } = useAuth();
+  const remainingCredits = user?.remainingCredits ?? 0;
+  const hasNoCredits = remainingCredits <= 0;
 
   const [contractType, setContractType] = useState<ContractType>('RENTAL');
   const [userRole, setUserRole] = useState<UserRole>('TENANT');
   const [title, setTitle] = useState('');
-  const [selectedFile, setSelectedFile] = useState<UploadFileInput | null>(
-    null,
-  );
+  const [selectedFiles, setSelectedFiles] = useState<UploadFileInput[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const availableRoles = ROLES_BY_CONTRACT_TYPE[contractType];
+  const hasPdfSelected =
+    selectedFiles.length === 1 && isPdfFile(selectedFiles[0]);
+  const selectedImages = hasPdfSelected ? [] : selectedFiles;
 
   const handleSelectContractType = (nextType: ContractType) => {
     setContractType(nextType);
@@ -88,15 +111,45 @@ export default function NewAnalysisScreen() {
     }
   };
 
-  const validateFileSize = (size?: number): boolean => {
-    if (typeof size === 'number' && size > MAX_FILE_SIZE_BYTES) {
-      setError('Dosya boyutu en fazla 10 MB olabilir.');
+  const validatePdfSize = (size?: number): boolean => {
+    if (typeof size === 'number' && size > MAX_PDF_SIZE_BYTES) {
+      setError('PDF dosya boyutu en fazla 10 MB olabilir.');
       return false;
     }
     return true;
   };
 
+  const applySelectedImages = (
+    incoming: UploadFileInput[],
+    appendToExisting: boolean,
+  ) => {
+    const base =
+      appendToExisting && !hasPdfSelected ? selectedFiles : [];
+    const combined = [...base, ...incoming];
+
+    if (combined.length > MAX_IMAGE_COUNT) {
+      setError(
+        `En fazla ${MAX_IMAGE_COUNT} adet sözleşme fotoğrafı yükleyebilirsiniz.`,
+      );
+      return;
+    }
+
+    const totalSize = combined.reduce(
+      (sum, item) => sum + (typeof item.size === 'number' ? item.size : 0),
+      0,
+    );
+    if (totalSize > MAX_TOTAL_IMAGES_SIZE_BYTES) {
+      setError('Fotoğrafların toplam boyutu en fazla 20 MB olabilir.');
+      return;
+    }
+
+    setSelectedFiles(combined);
+  };
+
   const handlePickPdf = async () => {
+    if (hasNoCredits) {
+      return;
+    }
     setError(null);
     try {
       const result = await DocumentPicker.getDocumentAsync({
@@ -110,26 +163,42 @@ export default function NewAnalysisScreen() {
       }
 
       const asset = result.assets[0];
-      if (!validateFileSize(asset.size)) {
+      if (!asset.uri?.trim()) {
+        setError('Seçilen PDF dosyasının yolu okunamadı.');
+        return;
+      }
+      if (!validatePdfSize(asset.size)) {
         return;
       }
 
       const fileName = asset.name?.trim() || 'sozlesme.pdf';
-      setSelectedFile({
-        uri: asset.uri,
-        name: fileName.toLowerCase().endsWith('.pdf')
-          ? fileName
-          : `${fileName}.pdf`,
-        mimeType: asset.mimeType || 'application/pdf',
-        size: asset.size,
-      });
+      const normalizedMime = asset.mimeType?.trim();
+      setSelectedFiles([
+        {
+          uri: asset.uri.trim(),
+          name: fileName.toLowerCase().endsWith('.pdf')
+            ? fileName
+            : `${fileName}.pdf`,
+          mimeType: normalizedMime || 'application/pdf',
+          size: asset.size,
+        },
+      ]);
     } catch {
       setError('PDF dosyası seçilirken bir hata oluştu.');
     }
   };
 
-  const launchCamera = async () => {
+  const launchCamera = async (appendToExisting: boolean) => {
     setError(null);
+    const existingCount =
+      appendToExisting && !hasPdfSelected ? selectedFiles.length : 0;
+    if (existingCount >= MAX_IMAGE_COUNT) {
+      setError(
+        `En fazla ${MAX_IMAGE_COUNT} adet sözleşme fotoğrafı yükleyebilirsiniz.`,
+      );
+      return;
+    }
+
     try {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
@@ -148,18 +217,25 @@ export default function NewAnalysisScreen() {
         return;
       }
 
-      const file = normalizeImageAsset(result.assets[0]);
-      if (!validateFileSize(file.size)) {
-        return;
-      }
-      setSelectedFile(file);
+      const file = normalizeImageAsset(result.assets[0], existingCount + 1);
+      applySelectedImages([file], appendToExisting);
     } catch {
       setError('Kamera açılırken bir hata oluştu.');
     }
   };
 
-  const launchGallery = async () => {
+  const launchGallery = async (appendToExisting: boolean) => {
     setError(null);
+    const existingCount =
+      appendToExisting && !hasPdfSelected ? selectedFiles.length : 0;
+    const remainingSlots = MAX_IMAGE_COUNT - existingCount;
+    if (remainingSlots <= 0) {
+      setError(
+        `En fazla ${MAX_IMAGE_COUNT} adet sözleşme fotoğrafı yükleyebilirsiniz.`,
+      );
+      return;
+    }
+
     try {
       const permission =
         await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -172,40 +248,65 @@ export default function NewAnalysisScreen() {
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
+        allowsMultipleSelection: true,
+        selectionLimit: remainingSlots,
         quality: 0.85,
       });
 
-      if (result.canceled || !result.assets?.[0]) {
+      if (result.canceled || !result.assets?.length) {
         return;
       }
 
-      const file = normalizeImageAsset(result.assets[0]);
-      if (!validateFileSize(file.size)) {
-        return;
-      }
-      setSelectedFile(file);
+      const normalized = result.assets.map((asset, idx) =>
+        normalizeImageAsset(asset, existingCount + idx + 1),
+      );
+      applySelectedImages(normalized, appendToExisting);
     } catch {
       setError('Galeriden fotoğraf seçilirken bir hata oluştu.');
     }
   };
 
-  const handlePickImage = () => {
+  const handlePickImage = (appendToExisting = false) => {
+    if (hasNoCredits) {
+      return;
+    }
+    const shouldAppend =
+      appendToExisting || (!hasPdfSelected && selectedFiles.length > 0);
+
     Alert.alert(
-      'Sözleşme Fotoğrafı',
-      'Sözleşmenizin fotoğrafını çekebilir veya galerinizden seçebilirsiniz.',
+      shouldAppend ? 'Sayfa Ekle' : 'Sözleşme Fotoğrafı',
+      shouldAppend
+        ? 'Yeni sözleşme sayfasının fotoğrafını çekebilir veya galerinizden seçebilirsiniz.'
+        : 'Sözleşmenizin fotoğrafını çekebilir veya galerinizden birden fazla sayfa seçebilirsiniz.',
       [
-        { text: 'Fotoğraf Çek', onPress: () => void launchCamera() },
-        { text: 'Galeriden Seç', onPress: () => void launchGallery() },
+        {
+          text: 'Fotoğraf Çek',
+          onPress: () => void launchCamera(shouldAppend),
+        },
+        {
+          text: 'Galeriden Seç',
+          onPress: () => void launchGallery(shouldAppend),
+        },
         { text: 'Vazgeç', style: 'cancel' },
       ],
     );
   };
 
+  const handleRemoveFileAt = (indexToRemove: number) => {
+    setError(null);
+    setSelectedFiles((prev) => prev.filter((_, idx) => idx !== indexToRemove));
+  };
+
   const handleSubmit = async () => {
+    if (hasNoCredits) {
+      return;
+    }
     setError(null);
 
-    if (!selectedFile) {
-      setError('Lütfen analiz etmek için bir PDF veya sözleşme fotoğrafı seçin.');
+    if (selectedFiles.length === 0) {
+      setError(
+        'Lütfen analiz etmek için bir PDF veya sözleşme fotoğrafı seçin.',
+      );
       return;
     }
 
@@ -217,7 +318,7 @@ export default function NewAnalysisScreen() {
     setIsSubmitting(true);
     try {
       const result = await createAnalysis({
-        file: selectedFile,
+        files: selectedFiles,
         title: title.trim() || undefined,
         contractType,
         userRole,
@@ -225,7 +326,7 @@ export default function NewAnalysisScreen() {
 
       updateRemainingCredits(result.remainingCredits);
       setTitle('');
-      setSelectedFile(null);
+      setSelectedFiles([]);
 
       router.push(`/analyses/${result.id}`);
     } catch (err) {
@@ -245,7 +346,7 @@ export default function NewAnalysisScreen() {
         <Text style={styles.headerTitle}>Yeni Sözleşme Analizi</Text>
         <View style={styles.creditPill}>
           <Text style={styles.creditPillText}>
-            Hak: {user?.remainingCredits ?? 0}
+            Hak: {remainingCredits}
           </Text>
         </View>
       </View>
@@ -270,9 +371,29 @@ export default function NewAnalysisScreen() {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <ScrollView
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[
+              styles.content,
+              {
+                paddingBottom:
+                  spacing.xxl + Math.max(insets.bottom, spacing.lg),
+              },
+            ]}
             keyboardShouldPersistTaps="handled"
           >
+            {hasNoCredits ? (
+              <View style={styles.warningBanner} accessibilityRole="alert">
+                <Ionicons
+                  name="warning"
+                  size={20}
+                  color={colors.warningSolid}
+                  style={styles.warningIcon}
+                />
+                <Text style={styles.warningBannerText}>
+                  Analiz hakkınız kalmadı. Yeni sözleşme analizi başlatamazsınız.
+                </Text>
+              </View>
+            ) : null}
+
             <ErrorBanner message={error} />
 
             <View style={styles.section}>
@@ -350,9 +471,11 @@ export default function NewAnalysisScreen() {
               <View style={styles.uploadRow}>
                 <Pressable
                   onPress={() => void handlePickPdf()}
+                  disabled={hasNoCredits}
                   style={({ pressed }) => [
                     styles.uploadCard,
-                    pressed && styles.pressed,
+                    hasNoCredits && styles.disabledControl,
+                    pressed && !hasNoCredits && styles.pressed,
                   ]}
                 >
                   <Ionicons
@@ -365,10 +488,12 @@ export default function NewAnalysisScreen() {
                 </Pressable>
 
                 <Pressable
-                  onPress={handlePickImage}
+                  onPress={() => handlePickImage(false)}
+                  disabled={hasNoCredits}
                   style={({ pressed }) => [
                     styles.uploadCard,
-                    pressed && styles.pressed,
+                    hasNoCredits && styles.disabledControl,
+                    pressed && !hasNoCredits && styles.pressed,
                   ]}
                 >
                   <Ionicons
@@ -379,38 +504,34 @@ export default function NewAnalysisScreen() {
                   <Text style={styles.uploadCardTitle}>
                     Fotoğraf Çek / Galeriden Seç
                   </Text>
-                  <Text style={styles.uploadCardSub}>JPG, PNG, WEBP</Text>
+                  <Text style={styles.uploadCardSub}>
+                    1-10 Sayfa • JPG, PNG, WEBP
+                  </Text>
                 </Pressable>
               </View>
 
-              {selectedFile ? (
+              {hasPdfSelected ? (
                 <View style={styles.selectedFileCard}>
                   <Ionicons
-                    name={
-                      selectedFile.mimeType === 'application/pdf'
-                        ? 'document-attach'
-                        : 'image'
-                    }
+                    name="document-attach"
                     size={22}
                     color={colors.navy}
                   />
                   <View style={styles.selectedFileInfo}>
                     <Text style={styles.selectedFileName} numberOfLines={1}>
-                      {selectedFile.name}
+                      {selectedFiles[0].name}
                     </Text>
                     <Text style={styles.selectedFileMeta}>
-                      {selectedFile.mimeType === 'application/pdf'
-                        ? 'PDF Belgesi'
-                        : 'Fotoğraf'}{' '}
-                      {selectedFile.size
-                        ? `• ${(selectedFile.size / (1024 * 1024)).toFixed(2)} MB`
+                      PDF Belgesi
+                      {selectedFiles[0].size
+                        ? ` • ${(selectedFiles[0].size / (1024 * 1024)).toFixed(2)} MB`
                         : ''}
                     </Text>
                   </View>
                   <Pressable
-                    onPress={() => setSelectedFile(null)}
+                    onPress={() => setSelectedFiles([])}
                     hitSlop={10}
-                    accessibilityLabel="Seçili dosyayı kaldır"
+                    accessibilityLabel="Seçili PDF dosyasını kaldır"
                   >
                     <Ionicons
                       name="close-circle"
@@ -418,6 +539,80 @@ export default function NewAnalysisScreen() {
                       color={colors.textMuted}
                     />
                   </Pressable>
+                </View>
+              ) : null}
+
+              {selectedImages.length > 0 ? (
+                <View style={styles.imageListContainer}>
+                  <View style={styles.imageListHeader}>
+                    <Text style={styles.imageListCount}>
+                      Seçilen Sayfalar ({selectedImages.length}/{MAX_IMAGE_COUNT}
+                      )
+                    </Text>
+                    <Pressable
+                      onPress={() => setSelectedFiles([])}
+                      hitSlop={8}
+                    >
+                      <Text style={styles.clearAllText}>Tümünü Temizle</Text>
+                    </Pressable>
+                  </View>
+
+                  {selectedImages.map((img, index) => (
+                    <View
+                      key={`${img.uri}-${index}`}
+                      style={styles.imagePageRow}
+                    >
+                      <Image
+                        source={{ uri: img.uri }}
+                        style={styles.pageThumbnail}
+                        resizeMode="cover"
+                      />
+                      <View style={styles.selectedFileInfo}>
+                        <Text style={styles.pageBadgeText}>
+                          Sayfa {index + 1}
+                        </Text>
+                        <Text
+                          style={styles.selectedFileMeta}
+                          numberOfLines={1}
+                        >
+                          {img.name}
+                          {img.size
+                            ? ` • ${(img.size / (1024 * 1024)).toFixed(2)} MB`
+                            : ''}
+                        </Text>
+                      </View>
+                      <Pressable
+                        onPress={() => handleRemoveFileAt(index)}
+                        hitSlop={10}
+                        accessibilityLabel={`Sayfa ${index + 1} fotoğrafını kaldır`}
+                      >
+                        <Ionicons
+                          name="close-circle"
+                          size={22}
+                          color={colors.textMuted}
+                        />
+                      </Pressable>
+                    </View>
+                  ))}
+
+                  {selectedImages.length < MAX_IMAGE_COUNT ? (
+                    <Pressable
+                      onPress={() => handlePickImage(true)}
+                      disabled={hasNoCredits}
+                      style={({ pressed }) => [
+                        styles.addPageButton,
+                        hasNoCredits && styles.disabledControl,
+                        pressed && !hasNoCredits && styles.pressed,
+                      ]}
+                    >
+                      <Ionicons
+                        name="add-circle-outline"
+                        size={20}
+                        color={colors.navy}
+                      />
+                      <Text style={styles.addPageButtonText}>Sayfa Ekle</Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               ) : null}
             </View>
@@ -438,7 +633,7 @@ export default function NewAnalysisScreen() {
             <PrimaryButton
               title="Analizi Başlat"
               onPress={() => void handleSubmit()}
-              disabled={!selectedFile}
+              disabled={remainingCredits <= 0 || selectedFiles.length === 0}
             />
           </ScrollView>
         </KeyboardAvoidingView>
@@ -486,6 +681,30 @@ const styles = StyleSheet.create({
   content: {
     padding: spacing.xl,
     paddingBottom: spacing.xxl * 2,
+  },
+  warningBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: colors.warningBg,
+    borderWidth: 1,
+    borderColor: colors.warningBorder,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  warningIcon: {
+    marginRight: spacing.sm,
+    marginTop: 1,
+  },
+  warningBannerText: {
+    flex: 1,
+    color: colors.warningText,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '600',
+  },
+  disabledControl: {
+    opacity: 0.5,
   },
   section: {
     marginBottom: spacing.xl,
@@ -573,6 +792,64 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     padding: spacing.md,
     gap: spacing.md,
+  },
+  imageListContainer: {
+    marginTop: spacing.md,
+    gap: spacing.sm,
+  },
+  imageListHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 2,
+  },
+  imageListCount: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.navy,
+  },
+  clearAllText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: colors.textMuted,
+  },
+  imagePageRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.md,
+    padding: spacing.sm + 2,
+    gap: spacing.md,
+  },
+  pageThumbnail: {
+    width: 48,
+    height: 60,
+    borderRadius: radii.sm,
+    backgroundColor: colors.border,
+  },
+  pageBadgeText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.navy,
+  },
+  addPageButton: {
+    marginTop: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs + 2,
+    backgroundColor: colors.accentSoft,
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    borderRadius: radii.md,
+    paddingVertical: spacing.sm + 4,
+  },
+  addPageButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.navy,
   },
   selectedFileInfo: {
     flex: 1,

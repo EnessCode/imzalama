@@ -6,9 +6,7 @@ namespace Imzalama.Application.Common.Interfaces;
 public interface IAiServiceClient
 {
     Task<AiAnalysisResponse> AnalyzeContractAsync(
-        Stream fileStream,
-        string fileName,
-        string contentType,
+        IReadOnlyList<AnalysisFileUpload> files,
         ContractType contractType,
         UserRole userRole,
         CancellationToken cancellationToken = default);

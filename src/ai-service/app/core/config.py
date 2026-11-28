@@ -13,7 +13,9 @@ class Settings(BaseSettings):
 
     MIN_MEANINGFUL_CHARS: int = 50
     SCANNED_PDF_MIN_CHARS_PER_PAGE: int = 40
-    MAX_FILE_SIZE_BYTES: int = 15 * 1024 * 1024  # 15 MB
+    MAX_FILE_SIZE_BYTES: int = 10 * 1024 * 1024  # 10 MB (single PDF)
+    MAX_TOTAL_IMAGES_SIZE_BYTES: int = 20 * 1024 * 1024  # 20 MB (1-10 images total)
+    MAX_IMAGE_COUNT: int = 10
 
     model_config = SettingsConfigDict(
         env_file=".env",

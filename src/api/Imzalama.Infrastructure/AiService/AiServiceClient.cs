@@ -30,9 +30,7 @@ public sealed class AiServiceClient(
     };
 
     public async Task<AiAnalysisResponse> AnalyzeContractAsync(
-        Stream fileStream,
-        string fileName,
-        string contentType,
+        IReadOnlyList<AnalysisFileUpload> files,
         ContractType contractType,
         UserRole userRole,
         CancellationToken cancellationToken = default)
@@ -50,14 +48,18 @@ public sealed class AiServiceClient(
             "analyze");
 
         using var formContent = new MultipartFormDataContent();
-        using var streamContent = new StreamContent(fileStream);
 
-        if (MediaTypeHeaderValue.TryParse(contentType, out var parsedMediaType))
+        foreach (var file in files)
         {
-            streamContent.Headers.ContentType = parsedMediaType;
+            var streamContent = new StreamContent(file.FileStream);
+            if (MediaTypeHeaderValue.TryParse(file.ContentType, out var parsedMediaType))
+            {
+                streamContent.Headers.ContentType = parsedMediaType;
+            }
+
+            formContent.Add(streamContent, "files", file.FileName);
         }
 
-        formContent.Add(streamContent, "file", fileName);
         formContent.Add(new StringContent(contractType.ToString()), "contract_type");
         formContent.Add(new StringContent(userRole.ToString()), "user_role");
 

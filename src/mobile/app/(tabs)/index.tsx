@@ -28,6 +28,8 @@ import {
 export default function DashboardScreen() {
   const router = useRouter();
   const { user, refreshProfile } = useAuth();
+  const remainingCredits = user?.remainingCredits ?? 0;
+  const hasNoCredits = remainingCredits <= 0;
 
   const [analyses, setAnalyses] = useState<AnalysisSummaryDto[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -106,7 +108,7 @@ export default function DashboardScreen() {
         <View style={styles.creditBadge}>
           <Ionicons name="sparkles" size={14} color={colors.navy} />
           <Text style={styles.creditBadgeText}>
-            Kalan Analiz Hakkı: {user?.remainingCredits ?? 0}
+            Kalan Analiz Hakkı: {remainingCredits}
           </Text>
         </View>
       </View>
@@ -136,8 +138,21 @@ export default function DashboardScreen() {
               <PrimaryButton
                 title="Yeni Sözleşme Analiz Et"
                 onPress={() => router.push('/(tabs)/new')}
+                disabled={hasNoCredits}
                 style={styles.ctaButton}
               />
+              {hasNoCredits ? (
+                <View style={styles.noCreditsNotice}>
+                  <Ionicons
+                    name="information-circle-outline"
+                    size={16}
+                    color={colors.warningBorder}
+                  />
+                  <Text style={styles.noCreditsNoticeText}>
+                    Ücretsiz analiz hakkınız tükendi.
+                  </Text>
+                </View>
+              ) : null}
             </View>
 
             <ErrorBanner message={error} />
@@ -243,6 +258,18 @@ const styles = StyleSheet.create({
   ctaButton: {
     marginTop: spacing.lg,
     backgroundColor: colors.accent,
+  },
+  noCreditsNotice: {
+    marginTop: spacing.sm + 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs + 2,
+  },
+  noCreditsNoticeText: {
+    fontSize: 12.5,
+    fontWeight: '500',
+    color: colors.warningBorder,
   },
   sectionHeader: {
     flexDirection: 'row',

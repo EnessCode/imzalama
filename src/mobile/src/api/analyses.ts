@@ -26,19 +26,79 @@ export function getAnalysisById(id: string): Promise<AnalysisDetailDto> {
   });
 }
 
+const CREATE_ANALYSIS_TIMEOUT_MS = 120_000;
+
+function normalizeFileUri(uri: string): string {
+  const trimmed = uri.trim();
+  if (
+    trimmed.startsWith('file://') ||
+    trimmed.startsWith('content://') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('https://')
+  ) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('/')) {
+    return `file://${trimmed}`;
+  }
+  return trimmed;
+}
+
+function resolveMimeType(fileName: string, mimeType?: string | null): string {
+  const normalized = mimeType?.trim().toLowerCase();
+  if (normalized && normalized !== 'application/octet-stream') {
+    return normalized;
+  }
+
+  const lowerName = fileName.toLowerCase();
+  if (lowerName.endsWith('.pdf')) {
+    return 'application/pdf';
+  }
+  if (lowerName.endsWith('.png')) {
+    return 'image/png';
+  }
+  if (lowerName.endsWith('.webp')) {
+    return 'image/webp';
+  }
+  if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) {
+    return 'image/jpeg';
+  }
+
+  return 'image/jpeg';
+}
+
 export function createAnalysis(
   payload: CreateAnalysisPayload,
 ): Promise<CreateAnalysisResponseDto> {
+  if (!payload.files || payload.files.length === 0) {
+    throw new Error('Lütfen analiz etmek için en az bir dosya seçin.');
+  }
+
   const formData = new FormData();
 
-  formData.append('File', {
-    uri: payload.file.uri,
-    name: payload.file.name,
-    type: payload.file.mimeType,
-  } as unknown as Blob);
+  payload.files.forEach((file, index) => {
+    const uri = normalizeFileUri(file.uri ?? '');
+    if (!uri) {
+      throw new Error('Geçerli bir dosya yolu bulunamadı.');
+    }
 
-  formData.append('ContractType', payload.contractType);
-  formData.append('UserRole', payload.userRole);
+    const rawMime = file.mimeType?.trim().toLowerCase();
+    const fallbackName =
+      rawMime === 'application/pdf' || uri.toLowerCase().endsWith('.pdf')
+        ? 'sozlesme.pdf'
+        : `sozlesme-sayfa-${index + 1}.jpg`;
+    const name = file.name?.trim() || fallbackName;
+    const type = resolveMimeType(name, file.mimeType);
+
+    formData.append('files', {
+      uri,
+      name,
+      type,
+    } as any);
+  });
+
+  formData.append('ContractType', String(payload.contractType));
+  formData.append('UserRole', String(payload.userRole));
 
   const trimmedTitle = payload.title?.trim();
   if (trimmedTitle) {
@@ -49,6 +109,7 @@ export function createAnalysis(
     method: 'POST',
     formData,
     requiresAuth: true,
+    timeoutMs: CREATE_ANALYSIS_TIMEOUT_MS,
   });
 }
 

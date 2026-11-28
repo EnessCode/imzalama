@@ -94,7 +94,7 @@ export interface UploadFileInput {
 }
 
 export interface CreateAnalysisPayload {
-  file: UploadFileInput;
+  files: UploadFileInput[];
   title?: string;
   contractType: ContractType;
   userRole: UserRole;

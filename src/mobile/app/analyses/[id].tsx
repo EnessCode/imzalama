@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { deleteAnalysis, getAnalysisById } from '../../src/api/analyses';
 import { ApiError } from '../../src/api/client';
@@ -34,6 +34,7 @@ const DEFAULT_DISCLAIMER =
 export default function AnalysisDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   const [analysis, setAnalysis] = useState<AnalysisDetailDto | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -119,7 +120,7 @@ export default function AnalysisDetailScreen() {
   const scoreTheme = analysis ? getRiskScoreTheme(analysis.riskScore) : null;
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
+    <View style={styles.safeArea}>
       <Stack.Screen
         options={{
           title: 'Analiz Raporu',
@@ -293,7 +294,12 @@ export default function AnalysisDetailScreen() {
           </ScrollView>
 
           {/* Fixed Bottom Turkish Legal Disclaimer */}
-          <View style={styles.disclaimerBar}>
+          <View
+            style={[
+              styles.disclaimerBar,
+              { paddingBottom: spacing.md + insets.bottom },
+            ]}
+          >
             <Ionicons
               name="information-circle-outline"
               size={18}
@@ -306,7 +312,7 @@ export default function AnalysisDetailScreen() {
           </View>
         </View>
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 

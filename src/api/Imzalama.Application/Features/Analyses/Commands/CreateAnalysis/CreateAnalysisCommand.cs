@@ -1,3 +1,4 @@
+using Imzalama.Application.Common.Models;
 using Imzalama.Application.Features.Analyses.DTOs;
 using Imzalama.Domain.Enums;
 using MediatR;
@@ -9,7 +10,4 @@ public sealed record CreateAnalysisCommand(
     string? Title,
     ContractType ContractType,
     UserRole UserRole,
-    Stream FileStream,
-    string FileName,
-    string ContentType,
-    long FileSize) : IRequest<CreateAnalysisResponseDto>;
+    IReadOnlyList<AnalysisFileUpload> Files) : IRequest<CreateAnalysisResponseDto>;

@@ -30,9 +30,7 @@ public sealed class CreateAnalysisCommandHandler(
         }
 
         var aiResult = await aiServiceClient.AnalyzeContractAsync(
-            request.FileStream,
-            request.FileName,
-            request.ContentType,
+            request.Files,
             request.ContractType,
             request.UserRole,
             cancellationToken);

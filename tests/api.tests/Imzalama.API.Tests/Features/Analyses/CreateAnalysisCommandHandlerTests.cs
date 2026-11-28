@@ -29,7 +29,7 @@ public sealed class CreateAnalysisCommandHandlerTests
 
         var aiClient = new FakeAiServiceClient
         {
-            Handler = (_, _, _, contractType, userRole, _) => Task.FromResult(new AiAnalysisResponse(
+            Handler = (_, contractType, userRole, _) => Task.FromResult(new AiAnalysisResponse(
                 Title: "AI Generated Title",
                 ContractType: contractType,
                 UserRole: userRole,
@@ -65,14 +65,12 @@ public sealed class CreateAnalysisCommandHandlerTests
             "Kadıköy Kira Sözleşmesi",
             ContractType.RENTAL,
             UserRole.TENANT,
-            stream,
-            "sozlesme.pdf",
-            "application/pdf",
-            stream.Length);
+            [new AnalysisFileUpload(stream, "sozlesme.pdf", "application/pdf", stream.Length)]);
 
         var result = await handler.Handle(command, CancellationToken.None);
 
         Assert.Equal(1, aiClient.CallCount);
+        Assert.Single(aiClient.LastFiles!);
         Assert.Equal("Kadıköy Kira Sözleşmesi", result.Title);
         Assert.Equal(72, result.RiskScore);
         Assert.Equal(2, result.Findings.Count);
@@ -112,10 +110,7 @@ public sealed class CreateAnalysisCommandHandlerTests
             "Test",
             ContractType.RENTAL,
             UserRole.TENANT,
-            stream,
-            "sozlesme.pdf",
-            "application/pdf",
-            stream.Length);
+            [new AnalysisFileUpload(stream, "sozlesme.pdf", "application/pdf", stream.Length)]);
 
         await Assert.ThrowsAsync<InsufficientCreditsException>(
             () => handler.Handle(command, CancellationToken.None));
@@ -140,7 +135,7 @@ public sealed class CreateAnalysisCommandHandlerTests
 
         var aiClient = new FakeAiServiceClient
         {
-            Handler = (_, _, _, _, _, _) =>
+            Handler = (_, _, _, _) =>
                 throw new UnprocessableDocumentException("Belgeden yeterli metin çıkarılamadı.")
         };
 
@@ -152,10 +147,7 @@ public sealed class CreateAnalysisCommandHandlerTests
             null,
             ContractType.GENERAL,
             UserRole.SIGNER,
-            stream,
-            "blurry.jpg",
-            "image/jpeg",
-            stream.Length);
+            [new AnalysisFileUpload(stream, "blurry.jpg", "image/jpeg", stream.Length)]);
 
         var exception = await Assert.ThrowsAsync<UnprocessableDocumentException>(
             () => handler.Handle(command, CancellationToken.None));
