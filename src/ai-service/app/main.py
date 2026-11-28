@@ -24,11 +24,15 @@ async def validation_exception_handler(
     request: Request,
     exc: RequestValidationError,
 ) -> JSONResponse:
+    sanitized_errors = [
+        {"loc": err.get("loc"), "type": err.get("type"), "msg": err.get("msg")}
+        for err in exc.errors()
+    ]
     logger.warning(
         "Request validation error on %s %s: %s",
         request.method,
         request.url.path,
-        exc.errors(),
+        sanitized_errors,
     )
     return JSONResponse(
         status_code=422,

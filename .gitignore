@@ -2,6 +2,10 @@
 .env
 .env.local
 *.local
+secrets.json
+*.pem
+*.key
+*.jks
 
 # IDE ve Sistem Dosyaları
 .vs/
@@ -10,11 +14,25 @@
 .DS_Store
 Thumbs.db
 
-# Derleme ve Bağımlılık Çıktıları
+# Derleme, Test ve Bağımlılık Çıktıları
 node_modules/
 bin/
 obj/
 dist/
 build/
+.expo/
 __pycache__/
 .venv/
+.pytest_cache/
+
+# Yerel Test Sözleşmeleri ve Örnek Belgeler
+*.pdf
+*.jpg
+*.jpeg
+*.webp
+
+# Dokümantasyon Ekran Görüntüleri
+!docs/screenshots/
+!docs/screenshots/**
+
+.antigravity/
