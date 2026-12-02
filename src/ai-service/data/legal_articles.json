@@ -1,0 +1,128 @@
+﻿[
+  {
+    "law_code": "TBK",
+    "article_no": "27",
+    "title": "Kesin Hükümsüzlük",
+    "content": "Kanunun emredici hükümlerine, ahlaka, kamu düzenine, kişilik haklarına aykırı veya konusu imkansız olan sözleşmeler kesin olarak hükümsüzdür. Sözleşmenin içerdiği hükümlerden bir kısmının hükümsüz olması, diğerlerinin geçerliliğini etkilemez."
+  },
+  {
+    "law_code": "TBK",
+    "article_no": "301",
+    "title": "Kiraya Verenin Teslim ve Ayıptan Sorumluluk Borcu",
+    "content": "Kiraya veren, kiralananı kararlaştırılan tarihte, sözleşmede amaçlanan kullanıma elverişli bir durumda teslim etmek ve sözleşme süresince bu durumda bulundurmakla yükümlüdür. Bu hüküm konut ve çatılı işyeri kiralarında kiracı aleyhine değiştirilemez."
+  },
+  {
+    "law_code": "TBK",
+    "article_no": "315",
+    "title": "Kiracının Temerrüdü",
+    "content": "Kiracı, kiralananın tesliminden sonra muaccel olan kira bedelini veya yan gideri ödeme borcunu ifa etmezse, kiraya veren kiracıya yazılı olarak bir süre verip, bu sürede de ifa etmeme durumunda sözleşmeyi feshedeceğini bildirebilir. Bu süre konut ve çatılı işyeri kiralarında en az otuz gündür."
+  },
+  {
+    "law_code": "TBK",
+    "article_no": "317",
+    "title": "Temizlik ve Bakım Giderlerini Ödeme Borcu",
+    "content": "Kiracı, kiralananın olağan kullanımı için gerekli temizlik ve bakım giderlerini ödemekle yükümlüdür. Esaslı onarımlar, tesisat yenilemeleri ve ana yapı giderleri kiraya verene aittir."
+  },
+  {
+    "law_code": "TBK",
+    "article_no": "325",
+    "title": "Kiralananın Sözleşmenin Bitiminden Önce Geri Verilmesi",
+    "content": "Kiracı, sözleşme süresine veya fesih dönemine uymaksızın kiralananı geri verdiği takdirde, kira sözleşmesinden doğan borçları, kiralananın benzer koşullarla kiraya verilebileceği makul bir süre için devam eder. Kiracının kalan tüm ayların kirasını peşin ödemesi şartı bu kurala aykırıdır."
+  },
+  {
+    "law_code": "TBK",
+    "article_no": "340",
+    "title": "Bağlantılı Sözleşme Yasağı",
+    "content": "Konut ve çatılı işyeri kiralarında sözleşmenin kurulması ya da sürdürülmesi, kiracının yararı olmaksızın, kiralananın kullanımıyla doğrudan ilişkisi olmayan bir borç altına girmesine bağlanmışsa, kirayla bağlantılı sözleşme geçersizdir."
+  },
+  {
+    "law_code": "TBK",
+    "article_no": "342",
+    "title": "Kiracının Güvence Vermesi (Depozito)",
+    "content": "Konut ve çatılı işyeri kiralarında depozito bedeli en fazla üç aylık kira tutarı kadar olabilir. Nakit depozito vadeli tasarruf hesabına yatırılır ve kiraya verenin tek taraflı çekimi yasaktır."
+  },
+  {
+    "law_code": "TBK",
+    "article_no": "344",
+    "title": "Kira Bedelinin Belirlenmesi",
+    "content": "Yenilenen kira dönemlerinde uygulanacak artış oranı, bir önceki kira yılındaki TÜFE on iki aylık ortalamalara göre değişim oranını geçemez. Bu kural bir yıldan uzun süreli sözleşmelerde de geçerlidir."
+  },
+  {
+    "law_code": "TBK",
+    "article_no": "346",
+    "title": "Kiracı Aleyhine Düzenleme Yasağı",
+    "content": "Kiracıya, kira bedeli ve yan giderler dışında başka bir ödeme yükümlülüğü getirilemez. Özellikle kira bedelinin zamanında ödenmemesi halinde ceza koşulu ödeneceğine veya sonraki kira bedellerinin muaccel olacağına ilişkin anlaşmalar geçersizdir."
+  },
+  {
+    "law_code": "TBK",
+    "article_no": "347",
+    "title": "Konut ve Çatılı İşyeri Kiralarında Bildirim Yoluyla Sona Erme",
+    "content": "Kiracı, belirli süreli sözleşmelerin süresinin bitiminden en az on beş gün önce bildirimde bulunmadıkça, sözleşme aynı koşullarla bir yıl için uzatılmış sayılır. Kiraya veren, sözleşme süresinin bitimine dayanarak sözleşmeyi sona erdiremez; ancak on yıllık uzama süresi sonunda geçerli bildirimle feshedebilir."
+  },
+  {
+    "law_code": "TBK",
+    "article_no": "350",
+    "title": "Gereksinim, Yeniden İnşa ve İmar Nedeniyle Tahliye",
+    "content": "Kiraya veren, kendisi, eşi, altsoyu, üstsoyu veya kanun gereği bakmakla yükümlü olduğu kişiler için konut ya da işyeri gereksinimi sebebiyle veya esaslı onarım/yeniden inşa durumunda belirli süreli sözleşmelerde sürenin sonunda dava yoluyla sözleşmeyi sona erdirebilir."
+  },
+  {
+    "law_code": "TBK",
+    "article_no": "352",
+    "title": "Kiracıdan Kaynaklanan Sebeplerle Tahliye (Tahliye Taahhüdü ve İki Haklı İhtar)",
+    "content": "Kiracı, kiralananın teslim edilmesinden sonra, kiraya verene karşı belli bir tarihte boşaltmayı yazılı olarak üstlendiği halde boşaltmamışsa kiraya veren bir ay içinde icra veya dava yoluna başvurabilir. Kira sözleşmesiyle aynı tarihte alınan tahliye taahhütleri geçersizdir."
+  },
+  {
+    "law_code": "TBK",
+    "article_no": "444",
+    "title": "Rekabet Yasağı Koşulları",
+    "content": "Hizmet sözleşmesinde rekabet yasağı kaydı, ancak hizmet ilişkisi işçiye müşteri çevresi veya üretim sırları hakkında bilgi edinme imkanı sağlıyorsa ve bu bilgilerin kullanılması işverene önemli zarar verecek nitelikteyse geçerlidir. Yer, zaman ve iş türü bakımından sınırlandırılmalı, özel durumlar dışında iki yılı aşamaz."
+  },
+  {
+    "law_code": "4857",
+    "article_no": "15",
+    "title": "Deneme Süreli İş Sözleşmesi",
+    "content": "Taraflarca iş sözleşmesine deneme kaydı konulduğunda süresi en çok iki ay olabilir. Toplu iş sözleşmeleriyle bu süre dört aya kadar uzatılabilir. Deneme süresi içinde taraflar bildirimsiz ve tazminatsız fesih yapabilir."
+  },
+  {
+    "law_code": "4857",
+    "article_no": "17",
+    "title": "Süreli Fesih ve İhbar Süreleri",
+    "content": "Belirsiz süreli iş sözleşmelerinin feshinden önce durumun diğer tarafa bildirilmesi gerekir. Bildirim süreleri; 6 aydan az çalışan için 2 hafta, 6 ay-1.5 yıl arası 4 hafta, 1.5-3 yıl arası 6 hafta, 3 yıldan fazla çalışan için 8 haftadır. Bu süreler asgaridir, ancak sözleşme ile artırılabilir."
+  },
+  {
+    "law_code": "4857",
+    "article_no": "24",
+    "title": "İşçinin Haklı Nedenle Derhal Fesih Hakkı",
+    "content": "İşçi; sağlık sebepleri, ahlak ve iyiniyet kurallarına uymayan haller (ücretin ödenmemesi, mobbing, çalışma şartlarının uygulanmaması) veya zorlayıcı sebeplerle sürenin bitiminden önce veya bildirim süresini beklemeksizin iş sözleşmesini derhal feshedebilir."
+  },
+  {
+    "law_code": "4857",
+    "article_no": "25",
+    "title": "İşverenin Haklı Nedenle Derhal Fesih Hakkı",
+    "content": "İşveren; sağlık sebepleri, ahlak ve iyiniyet kurallarına uymayan haller, zorlayıcı sebepler veya işçinin gözaltına alınması/tutuklanması halinde devamsızlığın bildirim süresini aşması durumunda iş sözleşmesini süresinden önce veya bildirim süresini beklemeksizin feshedebilir."
+  },
+  {
+    "law_code": "4857",
+    "article_no": "41",
+    "title": "Fazla Çalışma Ücreti",
+    "content": "Haftalık 45 saati aşan çalışmalar fazla çalışmadır. Her bir saat fazla çalışma için verilecek ücret, normal çalışma ücretinin saat başına düşen miktarının yüzde elli yükseltilmesi suretiyle ödenir. Fazla çalışma süresinin toplamı bir yılda 270 saatten fazla olamaz ve işçinin onayı gerekir."
+  },
+  {
+    "law_code": "4857",
+    "article_no": "53",
+    "title": "Yıllık Ücretli İzin Hakkı",
+    "content": "İşyerinde deneme süresi dahil en az bir yıl çalışmış olan işçilere yıllık ücretli izin verilir. Yıllık ücretli izin hakkından vazgeçilemez. İzin süreleri kıdeme göre en az 14, 20 ve 26 gündür."
+  },
+  {
+    "law_code": "4857",
+    "article_no": "63",
+    "title": "Çalışma Süresi",
+    "content": "Genel bakımdan çalışma süresi haftada en çok 45 saattir. Aksi kararlaştırılmamışsa bu süre işyerlerinde haftanın çalışılan günlerine eşit ölçüde bölünerek uygulanır. Günlük çalışma süresi her ne şekilde olursa olsun 11 saati aşamaz."
+  },
+  {
+    "law_code": "4857",
+    "article_no": "32",
+    "title": "Ücret ve Ücretin Ödenmesi",
+    "content": "Ücret en geç ayda bir ödenir. İş sözleşmelerinin sona ermesinde işçinin ücreti ile sözleşme ve kanundan doğan para ile ölçülmesi mümkün menfaatlerinin tam olarak ödenmesi zorunludur. Ücret alacaklarında zamanaşımı süresi beş yıldır."
+  }
+]
